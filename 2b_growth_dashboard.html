@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2B Growth — Dashboard de Tráfego</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-void: #020510;
+    --cyan: #00d4ff;
+    --cyan-dim: rgba(0,212,255,0.55);
+    --blue: #1a6bff;
+    --blue-light: #4f9fff;
+    --w80: rgba(255,255,255,0.8);
+    --w60: rgba(255,255,255,0.6);
+    --w40: rgba(255,255,255,0.4);
+    --w20: rgba(255,255,255,0.2);
+    --w10: rgba(255,255,255,0.1);
+    --w06: rgba(255,255,255,0.06);
+    --glass-bg: rgba(8,18,48,0.5);
+    --glass-border: rgba(255,255,255,0.11);
+    --glass-shine: rgba(255,255,255,0.18);
+    --font: 'Sora', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --r-lg: 20px;
+    --r-xl: 24px;
+  }
+
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+  body {
+    background: var(--bg-void);
+    font-family: var(--font-body);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background */
+  .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,180,255,0.026) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,180,255,0.026) 1px, transparent 1px);
+    background-size: 52px 52px;
+  }
+  .bg-orb { position: absolute; border-radius: 50%; filter: blur(100px); animation: drift 20s ease-in-out infinite alternate; }
+  .o1 { width: 720px; height: 720px; top: -260px; right: -160px; background: radial-gradient(circle, rgba(0,110,255,0.2) 0%, rgba(0,40,140,0.06) 60%, transparent 80%); }
+  .o2 { width: 500px; height: 500px; bottom: -120px; left: -120px; background: radial-gradient(circle, rgba(0,190,255,0.1) 0%, transparent 70%); animation-delay: -8s; }
+  .o3 { width: 340px; height: 340px; top: 45%; left: 38%; background: radial-gradient(circle, rgba(30,90,255,0.09) 0%, transparent 70%); animation-delay: -14s; animation-duration: 26s; }
+  @keyframes drift { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(28px,-18px) scale(1.04)} 100%{transform:translate(-18px,28px) scale(0.97)} }
+
+  /* Glass */
+  .g {
+    background: var(--glass-bg);
+    backdrop-filter: blur(32px) saturate(160%);
+    -webkit-backdrop-filter: blur(32px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    position: relative; overflow: hidden;
+  }
+  .g::before {
+    content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
+    background: linear-gradient(145deg, rgba(255,255,255,0.075) 0%, transparent 45%, rgba(0,180,255,0.03) 100%);
+  }
+  .g::after {
+    content:''; position:absolute; top:0; left:0; right:0; height:1px; pointer-events:none; z-index:1;
+    background: linear-gradient(90deg, transparent 4%, var(--glass-shine) 28%, rgba(0,220,255,0.42) 52%, var(--glass-shine) 76%, transparent 96%);
+  }
+  .g > * { position: relative; z-index: 2; }
+
+  /* Shell */
+  .shell { position:relative; z-index:1; max-width:1120px; margin:0 auto; padding: clamp(1rem,3vw,2rem) clamp(1rem,3vw,2rem) 3rem; }
+
+  /* Header */
+  .hdr { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.5rem; border-radius:var(--r-xl); margin-bottom:2rem; flex-wrap:wrap; gap:12px; }
+  .logo-block { display:flex; align-items:center; gap:13px; }
+  .logo-mark {
+    width:46px; height:46px; border-radius:13px; flex-shrink:0;
+    background: linear-gradient(135deg, rgba(0,180,255,0.28), rgba(20,80,200,0.5));
+    border: 1px solid rgba(0,200,255,0.3);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font); font-size:17px; font-weight:700; color:var(--cyan); letter-spacing:-1px;
+    box-shadow: 0 0 22px rgba(0,180,255,0.18), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .logo-brand { font-family:var(--font); font-size:15px; font-weight:600; color:#fff; letter-spacing:-0.3px; }
+  .logo-sub { font-size:11px; color:var(--w40); margin-top:2px; text-transform:uppercase; letter-spacing:0.09em; }
+  .hdr-right { display:flex; align-items:center; gap:10px; }
+  .live-badge { display:flex; align-items:center; gap:6px; padding:5px 13px; border-radius:99px; background:rgba(0,212,255,0.07); border:1px solid rgba(0,212,255,0.18); font-size:12px; color:var(--cyan); font-family:var(--font); font-weight:500; }
+  .live-dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 7px var(--cyan); animation:blink 2s ease-in-out infinite; }
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+  .hdr-date { font-size:12px; color:var(--w40); font-family:var(--font); }
+
+  /* Page title */
+  .pg-title { margin-bottom:1.8rem; }
+  .pg-eye { font-size:11px; color:var(--cyan-dim); letter-spacing:0.13em; text-transform:uppercase; font-weight:500; margin-bottom:7px; font-family:var(--font); }
+  .pg-h1 { font-family:var(--font); font-size:clamp(26px,4vw,38px); font-weight:700; line-height:1.08; letter-spacing:-1.2px; }
+  .pg-h1 .cx { color:var(--cyan); }
+  .pg-sub { margin-top:9px; font-size:14px; color:var(--w60); line-height:1.6; max-width:520px; }
+
+  /* KPI grid */
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px; }
+  .kpi { padding:1.25rem 1.3rem; border-radius:var(--r-lg); display:flex; flex-direction:column; }
+  .kpi-ico { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:15px; margin-bottom:14px; flex-shrink:0; }
+  .ico-c { background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.18); }
+  .ico-b { background:rgba(26,107,255,0.1); border:1px solid rgba(26,107,255,0.18); }
+  .ico-t { background:rgba(0,220,180,0.08); border:1px solid rgba(0,220,180,0.16); }
+  .ico-p { background:rgba(160,122,255,0.08); border:1px solid rgba(160,122,255,0.16); }
+  .kpi-lbl { font-size:11px; color:var(--w40); text-transform:uppercase; letter-spacing:0.09em; font-weight:500; font-family:var(--font); margin-bottom:5px; }
+  .kpi-num { font-family:var(--font); font-weight:700; line-height:1; color:#fff; font-size:clamp(22px,2.8vw,30px); letter-spacing:-0.8px; }
+  .kpi-num .cx { color:var(--cyan); }
+  .kpi-num .unit { font-size:0.5em; font-weight:400; color:var(--w50); vertical-align:middle; }
+  .kpi-info { margin-top:8px; font-size:11.5px; color:var(--w40); line-height:1.45; }
+
+  /* Main */
+  .main { display:grid; grid-template-columns:1fr 320px; gap:14px; margin-bottom:14px; }
+
+  /* Campaigns */
+  .camp-sec { border-radius:var(--r-xl); padding:1.5rem; }
+  .sec-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.2rem; }
+  .sec-ttl { font-family:var(--font); font-size:13px; font-weight:600; color:var(--w80); }
+  .sec-tag { font-size:11px; color:var(--w40); padding:3px 10px; border-radius:99px; border:1px solid var(--w10); }
+
+  .camp { border-radius:16px; padding:1.3rem 1.4rem; margin-bottom:12px; position:relative; overflow:hidden; }
+  .camp:last-child { margin-bottom:0; }
+  .camp-c1 { background:rgba(0,212,255,0.04); border:1px solid rgba(0,212,255,0.12); }
+  .camp-c2 { background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); }
+  .camp::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; }
+  .camp-c1::before { background:linear-gradient(180deg,var(--cyan),rgba(0,100,255,0.3)); box-shadow:0 0 10px rgba(0,212,255,0.25); }
+  .camp-c2::before { background:linear-gradient(180deg,rgba(255,255,255,0.25),rgba(255,255,255,0.06)); }
+
+  .camp-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; flex-wrap:wrap; }
+  .camp-name { font-family:var(--font); font-size:15px; font-weight:600; color:#fff; }
+  .camp-badge { font-size:10px; padding:2px 8px; border-radius:99px; font-weight:500; white-space:nowrap; }
+  .badge-on { background:rgba(52,211,153,0.1); color:#34d399; border:1px solid rgba(52,211,153,0.18); }
+  .badge-off { background:rgba(255,255,255,0.05); color:var(--w60); border:1px solid rgba(255,255,255,0.1); }
+
+  .camp-desc { font-size:12.5px; color:var(--w50,rgba(255,255,255,0.5)); line-height:1.55; margin:6px 0 14px; }
+  .camp-desc b { color:var(--w80); font-weight:500; }
+
+  .camp-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .cs-lbl { font-size:10px; color:var(--w40); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:3px; line-height:1.3; }
+  .cs-val { font-family:var(--font); font-size:clamp(13px,1.8vw,16px); font-weight:600; color:#fff; }
+  .cs-val.cx { color:var(--cyan); }
+
+  .prog-wrap { }
+  .prog-top { display:flex; justify-content:space-between; font-size:10.5px; color:var(--w40); margin-bottom:5px; }
+  .prog-track { height:4px; background:rgba(255,255,255,0.07); border-radius:99px; overflow:hidden; }
+  .prog-fill { height:100%; border-radius:99px; animation:pfill 1.3s ease-out forwards; }
+  .pf-c { background:linear-gradient(90deg,var(--cyan),var(--blue)); box-shadow:0 0 8px rgba(0,212,255,0.3); }
+  .pf-g { background:linear-gradient(90deg,rgba(255,255,255,0.35),rgba(255,255,255,0.12)); }
+  @keyframes pfill { from{width:0 !important} }
+
+  /* Side */
+  .side { display:flex; flex-direction:column; gap:14px; }
+
+  .score-card { border-radius:var(--r-xl); padding:1.5rem; text-align:center; }
+  .ring-wrap { position:relative; width:108px; height:108px; margin:0 auto 1rem; }
+  .ring-wrap svg { transform:rotate(-90deg); display:block; }
+  .ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring-val { font-family:var(--font); font-size:24px; font-weight:700; line-height:1; }
+  .ring-sub { font-size:10px; color:var(--w40); margin-top:2px; }
+  .score-lbl { font-size:11px; color:var(--w40); text-transform:uppercase; letter-spacing:0.1em; font-family:var(--font); margin-bottom:4px; }
+  .score-title { font-family:var(--font); font-size:14px; font-weight:600; color:var(--w80); margin-bottom:8px; }
+  .score-body { font-size:12px; color:var(--w40); line-height:1.55; }
+
+  .ins-card { border-radius:var(--r-xl); padding:1.4rem; }
+  .ins-item { display:flex; align-items:flex-start; gap:9px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+  .ins-item:last-child { border-bottom:none; padding-bottom:0; }
+  .ins-dot { width:7px; height:7px; border-radius:50%; margin-top:5px; flex-shrink:0; }
+  .ins-txt { font-size:12.5px; color:var(--w40); line-height:1.55; }
+  .ins-txt b { color:var(--w80); font-weight:500; }
+
+  /* Charts row */
+  .charts-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .chart-card { border-radius:var(--r-xl); padding:1.5rem; }
+
+  /* Horizontal bars */
+  .hbar-section { margin-bottom:16px; }
+  .hbar-section:last-child { margin-bottom:0; }
+  .hbar-sec-title { font-size:10.5px; color:var(--w40); text-transform:uppercase; letter-spacing:0.09em; margin-bottom:8px; font-family:var(--font); }
+  .hbar-item { margin-bottom:9px; }
+  .hbar-item:last-child { margin-bottom:0; }
+  .hbar-meta { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; }
+  .hbar-name { font-size:12px; color:var(--w60); }
+  .hbar-val { font-family:var(--font); font-size:13px; font-weight:600; color:#fff; }
+  .hbar-track { height:7px; background:rgba(255,255,255,0.07); border-radius:99px; overflow:hidden; }
+  .hbar-fill { height:100%; border-radius:99px; animation:pfill 1.2s ease-out forwards; }
+  .hbar-sep { height:1px; background:rgba(255,255,255,0.05); margin:14px 0; }
+
+  /* Donut */
+  .donut-outer { display:flex; align-items:center; gap:1.2rem; margin-top:1rem; }
+  .donut-rel { position:relative; flex-shrink:0; }
+  .donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .dc-v { font-family:var(--font); font-size:17px; font-weight:700; }
+  .dc-s { font-size:9.5px; color:var(--w40); }
+  .d-leg {}
+  .dli { display:flex; align-items:flex-start; gap:7px; margin-bottom:12px; }
+  .dli:last-child { margin-bottom:0; }
+  .dli-sq { width:9px; height:9px; border-radius:2px; flex-shrink:0; margin-top:3px; }
+  .dli-name { font-size:12px; color:var(--w60); }
+  .dli-val { font-size:11px; color:var(--w40); margin-top:1px; }
+  .dli-pct { font-family:var(--font); font-size:14px; font-weight:600; color:#fff; margin-left:auto; padding-left:8px; }
+
+  /* Footer */
+  .foot { border-radius:var(--r-xl); padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .foot p { font-size:12px; color:var(--w40); }
+  .foot .cx { color:var(--cyan); font-weight:600; }
+  .foot-btn {
+    display:flex; align-items:center; gap:6px; padding:8px 18px; border-radius:99px;
+    background:linear-gradient(135deg,rgba(0,180,255,0.15),rgba(20,70,200,0.22));
+    border:1px solid rgba(0,200,255,0.22); color:var(--cyan); font-size:12px;
+    font-family:var(--font); font-weight:500; cursor:pointer; text-decoration:none;
+    box-shadow:0 0 18px rgba(0,180,255,0.08),inset 0 1px 0 rgba(255,255,255,0.1);
+    transition:box-shadow .25s,border-color .25s;
+  }
+  .foot-btn:hover { box-shadow:0 0 26px rgba(0,180,255,0.2); border-color:rgba(0,200,255,0.36); }
+
+  /* Entrance */
+  .fu { opacity:0; transform:translateY(14px); animation:fu .55s ease forwards; }
+  @keyframes fu{ to{opacity:1;transform:translateY(0)} }
+  .d1{animation-delay:.07s}.d2{animation-delay:.14s}.d3{animation-delay:.21s}
+  .d4{animation-delay:.28s}.d5{animation-delay:.36s}.d6{animation-delay:.44s}
+
+  /* Responsive */
+  @media(max-width:860px){
+    .kpi-grid{grid-template-columns:1fr 1fr}
+    .main{grid-template-columns:1fr}
+    .side{flex-direction:row;flex-wrap:wrap}
+    .side>*{flex:1 1 250px}
+    .charts-row{grid-template-columns:1fr}
+  }
+  @media(max-width:520px){
+    .kpi-grid{grid-template-columns:1fr 1fr;gap:9px}
+    .kpi{padding:.9rem}
+    .kpi-num{font-size:20px}
+    .camp-stats{grid-template-columns:1fr 1fr}
+    .hdr-date{display:none}
+    .donut-outer{flex-direction:column;align-items:flex-start}
+    .pg-h1{font-size:24px}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-grid"></div>
+  <div class="bg-orb o1"></div>
+  <div class="bg-orb o2"></div>
+  <div class="bg-orb o3"></div>
+</div>
+
+<div class="shell">
+
+  <!-- Header -->
+  <header class="g hdr fu d1">
+    <div class="logo-block">
+      <div class="logo-mark">2B</div>
+      <div>
+        <div class="logo-brand">2B Growth</div>
+        <div class="logo-sub">Marketing Intelligence</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="live-badge"><span class="live-dot"></span> Ao vivo</div>
+      <div class="hdr-date">Mai 2026</div>
+    </div>
+  </header>
+
+  <!-- Page title -->
+  <div class="pg-title fu d2">
+    <p class="pg-eye">Assessoria · Meta Ads</p>
+    <h1 class="pg-h1">Dashboard de <span class="cx">Tráfego</span></h1>
+    <p class="pg-sub">Acompanhamento de campanhas de engajamento via WhatsApp. Objetivo: gerar conversas com leads.</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid fu d2">
+    <div class="g kpi">
+      <div class="kpi-ico ico-c">💬</div>
+      <div class="kpi-lbl">Total de conversas</div>
+      <div class="kpi-num cx">97</div>
+      <div class="kpi-info">Soma das 2 campanhas ativas</div>
+    </div>
+    <div class="g kpi">
+      <div class="kpi-ico ico-b">💸</div>
+      <div class="kpi-lbl">Investimento total</div>
+      <div class="kpi-num"><span class="unit">R$</span>&nbsp;1.408<span class="unit">,64</span></div>
+      <div class="kpi-info">Budget combinado das campanhas</div>
+    </div>
+    <div class="g kpi">
+      <div class="kpi-ico ico-t">🎯</div>
+      <div class="kpi-lbl">Custo médio / conversa</div>
+      <div class="kpi-num"><span class="unit">R$</span>&nbsp;14<span class="unit">,52</span></div>
+      <div class="kpi-info">Média ponderada entre campanhas</div>
+    </div>
+    <div class="g kpi">
+      <div class="kpi-ico ico-p">👁️</div>
+      <div class="kpi-lbl">Impressões totais</div>
+      <div class="kpi-num">82<span class="unit">mil</span></div>
+      <div class="kpi-info">Alcance: <b style="color:rgba(255,255,255,.65)">27.394</b> pessoas únicas</div>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="main fu d3">
+
+    <!-- Campaigns -->
+    <div class="g camp-sec">
+      <div class="sec-hdr">
+        <span class="sec-ttl">Campanhas</span>
+        <span class="sec-tag">WhatsApp · Engajamento</span>
+      </div>
+
+      <!-- WPP -->
+      <div class="camp camp-c2">
+        <div class="camp-head">
+          <span class="camp-name">Campanha WPP</span>
+          <span class="camp-badge badge-off">○ Pausada</span>
+        </div>
+        <p class="camp-desc">
+          <b>Primeira campanha</b> de mensagens para WhatsApp. Levava o lead direto ao número de atendimento original. Atualmente pausada — foi substituída pela WPP NOVO após troca do número.
+        </p>
+        <div class="camp-stats">
+          <div><div class="cs-lbl">Conversas</div><div class="cs-val">29</div></div>
+          <div><div class="cs-lbl">Custo / conv.</div><div class="cs-val cx">R$ 13,36</div></div>
+          <div><div class="cs-lbl">Gasto total</div><div class="cs-val">R$ 387,58</div></div>
+          <div><div class="cs-lbl">Impressões</div><div class="cs-val">20.620</div></div>
+          <div><div class="cs-lbl">Alcance</div><div class="cs-val">6.126</div></div>
+          <div><div class="cs-lbl">Part. budget</div><div class="cs-val">27,5%</div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-top"><span>Participação no investimento</span><span>27,5%</span></div>
+          <div class="prog-track"><div class="prog-fill pf-g" style="width:27.5%"></div></div>
+        </div>
+      </div>
+
+      <!-- WPP NOVO -->
+      <div class="camp camp-c1">
+        <div class="camp-head">
+          <span class="camp-name">Campanha WPP NOVO</span>
+          <span class="camp-badge badge-on">● Ativa</span>
+        </div>
+        <p class="camp-desc">
+          <b>Segunda campanha</b>, criada após atualização do número de WhatsApp para o atendimento vigente. Substituiu a WPP com maior volume de conversas e alcance — custo por conversa ligeiramente superior.
+        </p>
+        <div class="camp-stats">
+          <div><div class="cs-lbl">Conversas</div><div class="cs-val cx">68</div></div>
+          <div><div class="cs-lbl">Custo / conv.</div><div class="cs-val">R$ 15,02</div></div>
+          <div><div class="cs-lbl">Gasto total</div><div class="cs-val">R$ 1.021,06</div></div>
+          <div><div class="cs-lbl">Impressões</div><div class="cs-val">62.057</div></div>
+          <div><div class="cs-lbl">Alcance</div><div class="cs-val cx">21.268</div></div>
+          <div><div class="cs-lbl">Part. budget</div><div class="cs-val cx">72,5%</div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-top"><span>Participação no investimento</span><span>72,5%</span></div>
+          <div class="prog-track"><div class="prog-fill pf-c" style="width:72.5%"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Side -->
+    <div class="side">
+
+      <div class="g score-card">
+        <p class="score-lbl">Score geral</p>
+        <div class="ring-wrap">
+          <svg width="108" height="108" viewBox="0 0 108 108">
+            <circle cx="54" cy="54" r="43" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="9"/>
+            <circle id="ringArc" cx="54" cy="54" r="43" fill="none" stroke="url(#rg)" stroke-width="9"
+              stroke-linecap="round"
+              stroke-dasharray="270.2" stroke-dashoffset="270.2"/>
+            <defs>
+              <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00d4ff"/>
+                <stop offset="100%" stop-color="#1a6bff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-val">80<span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.4)">%</span></span>
+            <span class="ring-sub">eficiência</span>
+          </div>
+        </div>
+        <div class="score-title">Performance da conta</div>
+        <div class="score-body">CPR dentro da meta. WPP NOVO lidera em volume; WPP entrega menor custo unitário.</div>
+      </div>
+
+      <div class="g ins-card">
+        <div class="sec-hdr" style="margin-bottom:.8rem">
+          <span class="sec-ttl">Análise rápida</span>
+        </div>
+        <div class="ins-item">
+          <div class="ins-dot" style="background:#34d399;box-shadow:0 0 6px rgba(52,211,153,.5)"></div>
+          <div class="ins-txt"><b>WPP NOVO</b> gera 2,3× mais conversas com 2,6× mais budget alocado.</div>
+        </div>
+        <div class="ins-item">
+          <div class="ins-dot" style="background:#00d4ff;box-shadow:0 0 6px rgba(0,212,255,.4)"></div>
+          <div class="ins-txt"><b>WPP</b> custa R$ 1,66 a menos por conversa — considere reativar em paralelo.</div>
+        </div>
+        <div class="ins-item">
+          <div class="ins-dot" style="background:#f59e0b;box-shadow:0 0 6px rgba(245,158,11,.4)"></div>
+          <div class="ins-txt">Alcance da WPP NOVO é <b>3,5× maior</b> (21k vs 6k), audience mais ampla.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row fu d4">
+
+    <!-- Horizontal bar: comparativo real -->
+    <div class="g chart-card">
+      <div class="sec-hdr">
+        <span class="sec-ttl">Comparativo de métricas</span>
+        <span class="sec-tag">WPP vs WPP NOVO</span>
+      </div>
+
+      <div class="hbar-section">
+        <div class="hbar-sec-title">Conversas geradas</div>
+        <div class="hbar-item">
+          <div class="hbar-meta"><span class="hbar-name">WPP NOVO</span><span class="hbar-val">68</span></div>
+          <div class="hbar-track"><div class="hbar-fill pf-c" style="width:100%"></div></div>
+        </div>
+        <div class="hbar-item">
+          <div class="hbar-meta"><span class="hbar-name">WPP</span><span class="hbar-val">29</span></div>
+          <!-- 29/68 = 42.6% -->
+          <div class="hbar-track"><div class="hbar-fill pf-g" style="width:42.6%"></div></div>
+        </div>
+      </div>
+
+      <div class="hbar-sep"></div>
+
+      <div class="hbar-section">
+        <div class="hbar-sec-title">Impressões</div>
+        <div class="hbar-item">
+          <div class="hbar-meta"><span class="hbar-name">WPP NOVO</span><span class="hbar-val">62.057</span></div>
+          <div class="hbar-track"><div class="hbar-fill pf-c" style="width:100%"></div></div>
+        </div>
+        <div class="hbar-item">
+          <div class="hbar-meta"><span class="hbar-name">WPP</span><span class="hbar-val">20.620</span></div>
+          <!-- 20620/62057 = 33.2% -->
+          <div class="hbar-track"><div class="hbar-fill pf-g" style="width:33.2%"></div></div>
+        </div>
+      </div>
+
+      <div class="hbar-sep"></div>
+
+      <div class="hbar-section">
+        <div class="hbar-sec-title">Alcance</div>
+        <div class="hbar-item">
+          <div class="hbar-meta"><span class="hbar-name">WPP NOVO</span><span class="hbar-val">21.268</span></div>
+          <div class="hbar-track"><div class="hbar-fill pf-c" style="width:100%"></div></div>
+        </div>
+        <div class="hbar-item">
+          <div class="hbar-meta"><span class="hbar-name">WPP</span><span class="hbar-val">6.126</span></div>
+          <!-- 6126/21268 = 28.8% -->
+          <div class="hbar-track"><div class="hbar-fill pf-g" style="width:28.8%"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Donut: budget -->
+    <div class="g chart-card">
+      <div class="sec-hdr">
+        <span class="sec-ttl">Distribuição de Budget</span>
+        <span class="sec-tag">R$ 1.408,64</span>
+      </div>
+      <div class="donut-outer">
+        <div class="donut-rel">
+          <!-- circ = 2π × 48 ≈ 301.6 -->
+          <!-- NOVO 72.5% → 218.7; WPP 27.5% → 82.9; gap 2px each side -->
+          <svg width="124" height="124" viewBox="0 0 124 124" style="transform:rotate(-90deg);display:block;">
+            <circle cx="62" cy="62" r="48" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="14"/>
+            <circle cx="62" cy="62" r="48" fill="none" stroke="url(#dg1)" stroke-width="14"
+              stroke-linecap="butt" stroke-dasharray="216.7 301.6" stroke-dashoffset="0"/>
+            <circle cx="62" cy="62" r="48" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="14"
+              stroke-linecap="butt" stroke-dasharray="80.9 301.6" stroke-dashoffset="-220.7"/>
+            <defs>
+              <linearGradient id="dg1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00d4ff"/>
+                <stop offset="100%" stop-color="#1a6bff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="donut-center">
+            <span class="dc-v">2</span>
+            <span class="dc-s">campanhas</span>
+          </div>
+        </div>
+        <div class="d-leg">
+          <div class="dli">
+            <div class="dli-sq" style="background:linear-gradient(135deg,#00d4ff,#1a6bff)"></div>
+            <div>
+              <div class="dli-name">WPP NOVO</div>
+              <div class="dli-val">R$ 1.021,06</div>
+            </div>
+            <div class="dli-pct">72,5%</div>
+          </div>
+          <div class="dli">
+            <div class="dli-sq" style="background:rgba(255,255,255,0.22)"></div>
+            <div>
+              <div class="dli-name">WPP</div>
+              <div class="dli-val">R$ 387,58</div>
+            </div>
+            <div class="dli-pct">27,5%</div>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06)">
+            <div style="font-size:11px;color:rgba(255,255,255,.4);line-height:1.7">Plataforma: <b style="color:rgba(255,255,255,.65)">Meta Ads</b></div>
+            <div style="font-size:11px;color:rgba(255,255,255,.4);line-height:1.7">Objetivo: <b style="color:rgba(255,255,255,.65)">Engajamento</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="g foot fu d5">
+    <p>Dashboard · <span class="cx">2B Growth</span> · Assessoria de Marketing &amp; Vendas</p>
+
+  </div>
+
+</div>
+
+<script>
+  window.addEventListener('load', () => {
+    const arc = document.getElementById('ringArc');
+    if (arc) {
+      // 80% of 270.2 = 216.2 → offset = 270.2 - 216.2 = 54
+      setTimeout(() => {
+        arc.style.transition = 'stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1)';
+        arc.style.strokeDashoffset = '54';
+      }, 400);
+    }
+  });
+</script>
+
+</body>
+</html>
